@@ -161,7 +161,7 @@ document.addEventListener("DOMContentLoaded", function () {
     #  - Texto alineado a la izquierda (sin justificar)
     #  - Viñetas: punto (nivel 1) y círculo (nivel 2), con sangría y espaciado moderados
     #  - Código dentro del texto en color lila, como en el HTML
-    #  - Títulos de ejercicio en rojo corporativo y con más espacio antes
+    #  - Títulos de ejercicio en rojo corporativo; cada ejercicio (#) empieza en página nueva
     cat(r"(```{=latex}
 \definecolor{euncet}{HTML}{CC1237}
 \IfFontExistsTF{Segoe UI}{\setmainfont{Segoe UI}}{%
@@ -178,7 +178,11 @@ document.addEventListener("DOMContentLoaded", function () {
 \let\textttoriginal\texttt
 \renewcommand{\texttt}[1]{\textcolor{codigoinline}{\textttoriginal{#1}}}
 \makeatletter
-\renewcommand\section{\@startsection{section}{1}{\z@}{-5.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}{\normalfont\Large\bfseries\color{euncet}}}
+\renewcommand\section{\clearpage\@startsection{section}{1}{\z@}{-5.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}{\normalfont\Large\bfseries\color{euncet}}}
+% \necesitolineas{n}: si no caben n líneas en lo que queda de página, salta a la siguiente
+\newcommand{\necesitolineas}[1]{\par\penalty-100\begingroup
+  \setlength{\dimen@}{#1\baselineskip}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
 \makeatother
 ```
 )")
@@ -201,6 +205,44 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     hook_codigo <- knitr::knit_hooks$get("source")
     hook_salida <- knitr::knit_hooks$get("output")
+    # PDF: no partir un fragmento (código + resultados) entre dos páginas si cabe
+    # entero en una; si no cabe en lo que queda de página, empieza en la siguiente.
+    # Se hace sobre el documento completo: cada bloque de código fuente junto con
+    # los bloques de resultados que lo siguen se mide y se protege. Los grupos más largos que una
+    # página sí se parten.
+    max_lineas_pagina <- 48
+    knitr::knit_hooks$set(document = function(x) {
+      lineas <- unlist(strsplit(paste(x, collapse = "\n"), "\n", fixed = TRUE))
+      es_apertura <- function(l) grepl("^```", l) && !grepl("^```\\s*\\{=", l)
+      es_relleno <- function(l) !nzchar(trimws(l)) || l %in% c("\\begingroup\\footnotesize", "\\endgroup")
+      salida <- character(0)
+      i <- 1
+      n_total <- length(lineas)
+      while (i <= n_total) {
+        if (!es_apertura(lineas[i])) { salida <- c(salida, lineas[i]); i <- i + 1; next }
+        # Recorrer el grupo de bloques seguidos (separados solo por líneas vacías)
+        inicio <- i; fin <- i; alto <- 0; k <- i
+        repeat {
+          if (k > n_total || !es_apertura(lineas[k])) break
+          # Un nuevo bloque de código fuente (```r, ```python...) empieza otro grupo
+          if (k > inicio && grepl("^```\\s*[{]?[A-Za-z]", lineas[k])) break
+          cierre <- k + 1
+          while (cierre <= n_total && !grepl("^```\\s*$", lineas[cierre])) cierre <- cierre + 1
+          alto <- alto + (cierre - k - 1) + 2
+          fin <- min(cierre, n_total)
+          k <- fin + 1
+          while (k <= n_total && es_relleno(lineas[k])) k <- k + 1
+        }
+        # Conservar las líneas de relleno finales fuera del grupo
+        if (alto > 0 && alto <= max_lineas_pagina) {
+          salida <- c(salida, "", paste0("\\necesitolineas{", alto, "}"), "")
+        }
+        salida <- c(salida, lineas[inicio:fin])
+        i <- fin + 1
+      }
+      paste(salida, collapse = "\n")
+    })
+
     knitr::knit_hooks$set(
       source = function(x, options) hook_codigo(partir_lineas(x, ancho_codigo_pdf), options),
       output = function(x, options) paste0(
