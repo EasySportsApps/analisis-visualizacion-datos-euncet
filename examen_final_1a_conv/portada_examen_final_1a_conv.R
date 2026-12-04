@@ -108,10 +108,13 @@ local({
     white-space: pre-wrap; word-break: break-all;
   }
   /* Salida de los fragmentos (resultados) */
+  /* Sin partir líneas (las tablas de texto como skim() se verían rotas):
+     letra algo menor y barra de desplazamiento horizontal si no cabe */
   pre:not([class]) {
     background: #ffffff; border: 1.5px dashed #dee2e6; border-radius: 6px; padding: 10px 14px; margin: -0.4em 0 1em 0;
+    white-space: pre; word-break: normal; word-wrap: normal; overflow-x: auto;
   }
-  pre:not([class]) code { color: #64748b; font-size: 14px; white-space: pre-wrap; }
+  pre:not([class]) code { color: #64748b; font-size: 12px; line-height: 1.3; white-space: pre; word-break: normal; word-wrap: normal; }
   /* Colores sintaxis */
   .hljs-comment, .hljs-quote { color: #64748b; font-style: italic; }
   .hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-literal { color: #cc1237; }
@@ -127,6 +130,17 @@ local({
   # -----------------------------------------------------------------------------
 
   es_html <- knitr::is_html_output()
+
+  # Ancho de salida de Python (skim() de skimpy y otras salidas de rich):
+  # 115 caracteres en HTML y 105 en PDF. Así no hace falta os.environ["COLUMNS"]
+  # en el .Rmd (si el estudiante lo pone, su valor tiene prioridad).
+  Sys.setenv(COLUMNS = if (es_html) "115" else "105")
+  # Si Python ya estaba iniciado en esta sesión, actualizar también su variable
+  if (requireNamespace("reticulate", quietly = TRUE) &&
+      isTRUE(tryCatch(reticulate::py_available(initialize = FALSE), error = function(e) FALSE))) {
+    try(reticulate::py_run_string(sprintf('import os; os.environ["COLUMNS"] = "%s"',
+                                          Sys.getenv("COLUMNS"))), silent = TRUE)
+  }
   if (es_html) {
     cat("```{=html}\n", estilos_css, "\n```\n\n", sep = "")
     # Mostrar "(X puntos)" de los títulos como una etiqueta destacada
@@ -171,23 +185,28 @@ document.addEventListener("DOMContentLoaded", function () {
     cat("\n")
 
     # PDF: partir las líneas de código y de resultados demasiado largas para que
-    # no se salgan del margen (solo afecta a cómo se muestran, no a la ejecución)
-    ancho_pdf <- 85
-    options(width = ancho_pdf)
-    partir_lineas <- function(x) {
+    # no se salgan del margen (solo afecta a cómo se muestran, no a la ejecución).
+    # Los resultados van en letra más pequeña para que quepan tablas anchas.
+    ancho_codigo_pdf <- 85
+    ancho_salida_pdf <- 108
+    options(width = ancho_salida_pdf - 3)
+    partir_lineas <- function(x, ancho) {
       lineas <- unlist(strsplit(paste(x, collapse = "\n"), "\n", fixed = TRUE))
       unlist(lapply(lineas, function(l) {
         n <- nchar(l)
-        if (is.na(n) || n <= ancho_pdf) return(l)
-        inicios <- seq(1, n, by = ancho_pdf)
-        substring(l, inicios, pmin(inicios + ancho_pdf - 1, n))
+        if (is.na(n) || n <= ancho) return(l)
+        inicios <- seq(1, n, by = ancho)
+        substring(l, inicios, pmin(inicios + ancho - 1, n))
       }))
     }
     hook_codigo <- knitr::knit_hooks$get("source")
     hook_salida <- knitr::knit_hooks$get("output")
     knitr::knit_hooks$set(
-      source = function(x, options) hook_codigo(partir_lineas(x), options),
-      output = function(x, options) hook_salida(paste0(paste(partir_lineas(x), collapse = "\n"), "\n"), options)
+      source = function(x, options) hook_codigo(partir_lineas(x, ancho_codigo_pdf), options),
+      output = function(x, options) paste0(
+        "\n\n\\begingroup\\footnotesize\n",
+        hook_salida(paste0(paste(partir_lineas(x, ancho_salida_pdf), collapse = "\n"), "\n"), options),
+        "\n\\endgroup\n\n")
     )
   }
 
