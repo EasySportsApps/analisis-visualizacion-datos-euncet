@@ -123,10 +123,11 @@ local({
   hora_render <- format(Sys.time(), "%d/%m/%Y %H:%M:%S %Z")
 
   # Control de fragmentos modificados: compara el .Rmd renderizado con el original.
-  #  - Área del profesor: desde el inicio hasta el separador "ABAJO: FRAGMENTOS DE
-  #    CÓDIGO DEL ESTUDIANTE" (incluidos los dos separadores).
-  #  - Área del estudiante: desde ese separador hasta el final.
-  # Se ignoran las líneas en blanco y el valor de la línea "calificacion <- ...".
+  #  - Área del profesor: desde el inicio hasta el separador "ARRIBA: FRAGMENTOS
+  #    DE CÓDIGO DEL PROFESOR" (incluido).
+  #  - Área del estudiante: todo lo que hay después (incluido el separador "ABAJO").
+  # Se ignoran las líneas en blanco. La línea "calificacion <- NA" forma parte del
+  # área del profesor: si el estudiante pone una nota, cuenta como modificación.
   # IMPORTANTE: si cambias el .Rmd (zona del profesor o enunciados/plantilla del
   # estudiante), actualiza también estos dos vectores.
   area_profesor_original <- c(
@@ -146,10 +147,10 @@ local({
     '```{r, include=FALSE}',
     'calificacion <- NA',
     '```',
-    '<!-- ▲▲▲▲▲▲▲▲▲▲▲▲ ARRIBA: FRAGMENTOS DE CÓDIGO DEL PROFESOR (NO MODIFICAR) ▲▲▲▲▲▲▲▲▲▲▲▲ -->',
-    '<!-- ▼▼▼▼▼▼▼▼▼▼▼▼ ABAJO: FRAGMENTOS DE CÓDIGO DEL ESTUDIANTE (INICIO DEL EXAMEN) ▼▼▼▼▼▼▼▼▼▼▼▼ -->'
+    '<!-- ▲▲▲▲▲▲▲▲▲▲▲▲ ARRIBA: FRAGMENTOS DE CÓDIGO DEL PROFESOR (NO MODIFICAR) ▲▲▲▲▲▲▲▲▲▲▲▲ -->'
   )
   area_estudiante_original <- c(
+    '<!-- ▼▼▼▼▼▼▼▼▼▼▼▼ ABAJO: FRAGMENTOS DE CÓDIGO DEL ESTUDIANTE (INICIO DEL EXAMEN) ▼▼▼▼▼▼▼▼▼▼▼▼ -->',
     '# Ejercicio 1',
     '- Escribe',
     '```{r student-name, include=FALSE}',
@@ -162,8 +163,7 @@ local({
 
   normalizar <- function(x) {
     x <- sub("\\s+$", "", sub("\r$", "", enc2utf8(x)))
-    x <- x[nzchar(trimws(x))]
-    sub("^\\s*calificacion\\s*(<-|=).*$", "calificacion <- NA", x)
+    x[nzchar(trimws(x))]
   }
   profesor_modificado <- TRUE
   estudiante_modificado <- TRUE
@@ -171,8 +171,9 @@ local({
     lineas_rmd <- readLines(knitr::current_input(dir = TRUE), encoding = "UTF-8", warn = FALSE)
     sep_abajo  <- grep("ABAJO: FRAGMENTOS DE CÓDIGO DEL ESTUDIANTE", lineas_rmd, fixed = TRUE)
     sep_arriba <- grep("ARRIBA: FRAGMENTOS DE CÓDIGO DEL PROFESOR", lineas_rmd, fixed = TRUE)
-    # Punto de corte: separador de abajo; si falta, el de arriba (área profesor ya alterada)
-    corte <- c(sep_abajo, sep_arriba)[1]
+    # Punto de corte: separador de arriba; si falta, justo antes del de abajo
+    # (en ese caso el área del profesor ya no coincide y se marca como modificada)
+    corte <- if (length(sep_arriba) >= 1) sep_arriba[1] else sep_abajo[1] - 1
     if (!is.na(corte)) {
       profesor_modificado <- !identical(normalizar(lineas_rmd[seq_len(corte)]),
                                         normalizar(area_profesor_original))
@@ -187,7 +188,7 @@ local({
   } else if (estudiante_modificado) {
     "Solo área del estudiante"
   } else {
-    "Ninguna"
+    "Ninguno"
   }
 
   # Logo cabecera: se descarga de GitHub si no está en la carpeta del .Rmd
