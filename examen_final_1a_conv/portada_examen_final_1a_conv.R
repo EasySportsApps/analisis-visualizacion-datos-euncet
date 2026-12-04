@@ -122,6 +122,74 @@ local({
   if (is.null(usuario_sistema) || is.na(usuario_sistema)) usuario_sistema <- ""
   hora_render <- format(Sys.time(), "%d/%m/%Y %H:%M:%S %Z")
 
+  # Control de fragmentos modificados: compara el .Rmd renderizado con el original.
+  #  - Área del profesor: desde el inicio hasta el separador "ABAJO: FRAGMENTOS DE
+  #    CÓDIGO DEL ESTUDIANTE" (incluidos los dos separadores).
+  #  - Área del estudiante: desde ese separador hasta el final.
+  # Se ignoran las líneas en blanco y el valor de la línea "calificacion <- ...".
+  # IMPORTANTE: si cambias el .Rmd (zona del profesor o enunciados/plantilla del
+  # estudiante), actualiza también estos dos vectores.
+  area_profesor_original <- c(
+    '---',
+    'pagetitle: "ANÁLISIS Y VISUALIZACIÓN DE DATOS"',
+    'subject: "EXAMEN FINAL 1a CONV"',
+    'output:',
+    '  html_document: default',
+    '  pdf_document:',
+    '    latex_engine: xelatex',
+    '    extra_dependencies: ["xcolor", "array", "enumitem"]',
+    'geometry: margin=2cm',
+    '---',
+    '```{r, echo=FALSE, results="asis"}',
+    'source("https://raw.githubusercontent.com/EasySportsApps/analisis-visualizacion-datos-euncet/main/examen_final_1a_conv/portada_examen_final_1a_conv.R", encoding = "UTF-8")',
+    '```',
+    '```{r, include=FALSE}',
+    'calificacion <- NA',
+    '```',
+    '<!-- ▲▲▲▲▲▲▲▲▲▲▲▲ ARRIBA: FRAGMENTOS DE CÓDIGO DEL PROFESOR (NO MODIFICAR) ▲▲▲▲▲▲▲▲▲▲▲▲ -->',
+    '<!-- ▼▼▼▼▼▼▼▼▼▼▼▼ ABAJO: FRAGMENTOS DE CÓDIGO DEL ESTUDIANTE (INICIO DEL EXAMEN) ▼▼▼▼▼▼▼▼▼▼▼▼ -->'
+  )
+  area_estudiante_original <- c(
+    '# Ejercicio 1',
+    '- Escribe',
+    '```{r student-name, include=FALSE}',
+    'nombre_estudiante <- "Nombre y apellidos"',
+    '```',
+    '- Crea',
+    '```{r exercise-1}',
+    '```'
+  )
+
+  normalizar <- function(x) {
+    x <- sub("\\s+$", "", sub("\r$", "", enc2utf8(x)))
+    x <- x[nzchar(trimws(x))]
+    sub("^\\s*calificacion\\s*(<-|=).*$", "calificacion <- NA", x)
+  }
+  profesor_modificado <- TRUE
+  estudiante_modificado <- TRUE
+  try({
+    lineas_rmd <- readLines(knitr::current_input(dir = TRUE), encoding = "UTF-8", warn = FALSE)
+    sep_abajo  <- grep("ABAJO: FRAGMENTOS DE CÓDIGO DEL ESTUDIANTE", lineas_rmd, fixed = TRUE)
+    sep_arriba <- grep("ARRIBA: FRAGMENTOS DE CÓDIGO DEL PROFESOR", lineas_rmd, fixed = TRUE)
+    # Punto de corte: separador de abajo; si falta, el de arriba (área profesor ya alterada)
+    corte <- c(sep_abajo, sep_arriba)[1]
+    if (!is.na(corte)) {
+      profesor_modificado <- !identical(normalizar(lineas_rmd[seq_len(corte)]),
+                                        normalizar(area_profesor_original))
+      resto <- if (corte < length(lineas_rmd)) lineas_rmd[(corte + 1):length(lineas_rmd)] else character(0)
+      estudiante_modificado <- !identical(normalizar(resto), normalizar(area_estudiante_original))
+    }
+  }, silent = TRUE)
+  fragmentos_modificados <- if (profesor_modificado && estudiante_modificado) {
+    "Área del estudiante y del profesor"
+  } else if (profesor_modificado) {
+    "Solo área del profesor"
+  } else if (estudiante_modificado) {
+    "Solo área del estudiante"
+  } else {
+    "Ninguna"
+  }
+
   # Logo cabecera: se descarga de GitHub si no está en la carpeta del .Rmd
   logo <- "logo_euncet_upc_examen_final_1a_conv.png"
   if (!file.exists(logo)) {
@@ -210,7 +278,8 @@ local({
   formato <- if (es_html) "html" else "latex"
   control <- c(
     "Usuario:"                    = formatear(usuario_sistema),
-    "Fecha y hora renderizado:"   = formatear(hora_render)
+    "Fecha y hora renderizado:"   = formatear(hora_render),
+    "Fragmentos de código modificados:" = formatear(fragmentos_modificados)
   )
   cat("```{=", formato, "}\n", tabla(datos), salto, calificacion, salto, tabla(instrucciones), salto, tabla(control),
       "\n```\n", sep = "")
