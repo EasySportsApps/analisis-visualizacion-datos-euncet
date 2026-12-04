@@ -38,7 +38,14 @@ local({
     aviso = "Cualquier irregularidad o acción sospechosa de prácticas deshonestas en la realización del examen comportará la invalidación del examen de las personas implicadas y la asignatura quedará suspendida con un 0, sin posibilidad de presentarse a la 2ª convocatoria.",
     # Campos pendientes: sustituir NULL por un vector de textos, p. ej. c("Texto 1", "Texto 2")
     instrucciones_especificas = NULL,
-    material                  = NULL,
+    material = c(
+      "Internet",
+      "Ordenador personal",
+      "RStudio, Positron o Visual Studio Code",
+      "R o Python",
+      "R Script o Python Script personal",
+      "Material docente del campus virtual"
+    ),
     puntuaciones              = NULL
   )
 
@@ -61,6 +68,7 @@ local({
   table.portada td.etiqueta { font-weight: bold; text-transform: uppercase; white-space: nowrap; }
   table.portada ul { margin: 0; }
   table.portada p { margin: 0.6em 0 0 0; }
+  img.logo-examen { margin-top: 25px; margin-bottom: 10px; } /* Separación logo cabecera */
   .pendiente { color: #c00000; font-style: italic; font-weight: bold; }
   </style>
   '
@@ -166,7 +174,7 @@ local({
 
   salto <- if (es_html) "\n" else "\n\\medskip\n\n"
 
-  if (file.exists(logo)) cat("![](", logo, "){width=100%}\n\n", sep = "")
+  if (file.exists(logo)) cat("![](", logo, "){width=100% .logo-examen}\n\n", sep = "")
   # Bloque bruto (raw) para que Pandoc no reinterprete el HTML/LaTeX generado
   formato <- if (es_html) "html" else "latex"
   cat("```{=", formato, "}\n", tabla(datos), salto, calificacion, salto, tabla(instrucciones),
