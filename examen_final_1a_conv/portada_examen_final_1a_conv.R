@@ -80,18 +80,47 @@ local({
   es_html <- knitr::is_html_output()
   if (es_html) cat("```{=html}\n", estilos_css, "\n```\n\n", sep = "")
 
-  # Nombre estudiante: se lee del fragmento "nombre-estudiante" situado antes del ejercicio 1
-  # (knitr ya conoce el código de todos los fragmentos antes de ejecutarlos)
-  estudiante <- ""
-  codigo_nombre <- knitr::knit_code$get("nombre-estudiante")
-  if (!is.null(codigo_nombre)) {
-    entorno_nombre <- new.env()
-    try(eval(parse(text = codigo_nombre), envir = entorno_nombre), silent = TRUE)
-    if (exists("nombre_estudiante", envir = entorno_nombre)) {
-      estudiante <- trimws(paste(get("nombre_estudiante", envir = entorno_nombre), collapse = " "))
+  # Leer el valor asignado a una variable en cualquier fragmento del .Rmd
+  # (knitr ya conoce el código de todos los fragmentos antes de ejecutarlos,
+  # así que no importa ni la posición ni la etiqueta del fragmento).
+  # Se usa la PRIMERA asignación encontrada: si alguien añade más abajo otra
+  # línea "calificacion <- ...", no sustituye a la del profesor.
+  leer_variable <- function(variable) {
+    patron <- paste0("^\\s*", variable, "\\s*(<-|=)")
+    valor <- NULL
+    for (codigo in knitr::knit_code$get()) {
+      for (linea in grep(patron, codigo, value = TRUE)) {
+        entorno <- new.env()
+        try(eval(parse(text = linea), envir = entorno), silent = TRUE)
+        if (exists(variable, envir = entorno, inherits = FALSE)) return(get(variable, envir = entorno))
+      }
+    }
+    valor
+  }
+
+  # Nombre estudiante (lo escribe el estudiante en: nombre_estudiante <- "...")
+  estudiante <- leer_variable("nombre_estudiante")
+  estudiante <- if (is.null(estudiante)) "" else trimws(paste(estudiante, collapse = " "))
+  if (is.na(estudiante) || estudiante == "Nombre y apellidos") estudiante <- ""
+
+  # Calificación 0-100 sin decimales (la pone el profesor en: calificacion <- ...)
+  # NA o vacío = casilla en blanco; valor no válido = aviso en rojo
+  nota_texto <- ""
+  nota <- suppressWarnings(as.numeric(leer_variable("calificacion")[1]))
+  if (length(nota) == 1 && !is.na(nota)) {
+    nota_texto <- if (nota >= 0 && nota <= 100 && nota == round(nota)) {
+      format(nota, scientific = FALSE)
+    } else if (es_html) {
+      '<span class="pendiente">No válida</span>'
+    } else {
+      "\\textcolor{red}{\\textbf{\\textit{No válida}}}"
     }
   }
-  if (is.na(estudiante) || estudiante == "Nombre y apellidos") estudiante <- ""
+
+  # Control de renderizado: usuario del sistema y fecha/hora en que se renderiza
+  usuario_sistema <- unname(Sys.info()["user"])
+  if (is.null(usuario_sistema) || is.na(usuario_sistema)) usuario_sistema <- ""
+  hora_render <- format(Sys.time(), "%d/%m/%Y %H:%M:%S %Z")
 
   # Logo cabecera: se descarga de GitHub si no está en la carpeta del .Rmd
   logo <- "logo_euncet_upc_examen_final_1a_conv.png"
@@ -167,9 +196,11 @@ local({
   )
 
   calificacion <- if (es_html) {
-    '<table class="portada"><tr><td class="etiqueta" style="vertical-align: middle;">Calificación:</td><td style="width: 90px; height: 45px;"></td></tr></table>\n'
+    paste0('<table class="portada"><tr><td class="etiqueta" style="vertical-align: middle;">Calificación:</td><td style="width: 90px; height: 45px; vertical-align: middle; text-align: center; font-size: 20px; font-weight: bold;">',
+           nota_texto, '</td></tr></table>\n')
   } else {
-    "\\noindent\\begin{tabular}{|m{3.4cm}|m{2.5cm}|}\n\\hline\n\\textbf{CALIFICACIÓN:} & \\rule{0pt}{1.1cm} \\\\ \\hline\n\\end{tabular}\n"
+    paste0("\\noindent\\begin{tabular}{|l|l|}\n\\hline\n\\parbox[c][1.1cm][c]{3.1cm}{\\textbf{CALIFICACIÓN:}} & \\parbox[c][1.1cm][c]{2.5cm}{\\centering\\Large\\textbf{",
+           nota_texto, "}} \\\\ \\hline\n\\end{tabular}\n")
   }
 
   salto <- if (es_html) "\n" else "\n\\medskip\n\n"
@@ -177,7 +208,11 @@ local({
   if (file.exists(logo)) cat("![](", logo, "){width=100% .logo-examen}\n\n", sep = "")
   # Bloque bruto (raw) para que Pandoc no reinterprete el HTML/LaTeX generado
   formato <- if (es_html) "html" else "latex"
-  cat("```{=", formato, "}\n", tabla(datos), salto, calificacion, salto, tabla(instrucciones),
+  control <- c(
+    "Usuario:"                    = formatear(usuario_sistema),
+    "Fecha y hora renderizado:"   = formatear(hora_render)
+  )
+  cat("```{=", formato, "}\n", tabla(datos), salto, calificacion, salto, tabla(instrucciones), salto, tabla(control),
       "\n```\n", sep = "")
 
   # Salto de página después de la portada (solo PDF)
