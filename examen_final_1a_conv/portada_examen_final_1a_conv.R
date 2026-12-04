@@ -12,7 +12,7 @@
 # del estudiante (solo se aplican las opciones globales de knitr).
 local({
 
-  url_repo <- "https://raw.githubusercontent.com/EasySportsApps/analisis-visualizacion-datos-euncet/main/"
+  url_repo <- "https://raw.githubusercontent.com/EasySportsApps/analisis-visualizacion-datos-euncet/main/examen_final_1a_conv/"
 
   # Opciones globales fragmentos código: ocultar mensajes y avisos
   knitr::opts_chunk$set(message = FALSE, warning = FALSE)
