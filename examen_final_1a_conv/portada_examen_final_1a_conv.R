@@ -55,21 +55,68 @@ local({
 
   estilos_css <- '
   <style>
-  h1 { font-weight: bold; } /* Estilo títulos nivel 1 */
-  body { font-size: 16px; line-height: 1.5; } /* Estilo texto general */
-  ul { padding-left: 1.2em; } /* Estilo listas */
-  a { word-break: break-all; } /* Estilo enlaces */
-  code { font-size: 16px; white-space: normal; word-break: normal; } /* Estilo código inline */
-  pre code { font-size: 15px; white-space: pre-wrap; word-break: break-all; } /* Estilo código fragmentos */
-  table { display: block; max-width: 100%; overflow-x: auto; font-size: 14px; } /* Estilo tablas */
+  /* Paleta: texto #334155 · rojo corporativo #cc1237 · azul corporativo #107dc1
+     código inline #7d0682 · bordes #dee2e6 · fondo claro #f8fafc
+     R #246abf · Python #ffdc51 */
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16.5px; line-height: 1.5; color: #334155;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  }
+  p { color: #334155; }
+  ul, ol { padding-left: 1.1em; }
+  a { color: #107dc1; text-decoration: none; word-break: break-all; }
+  a:hover { text-decoration: underline; }
+  table { display: block; max-width: 100%; overflow-x: auto; font-size: 14px; }
   /* Estilos portada examen */
-  table.portada { display: table; border-collapse: collapse; margin: 0 0 1.2em 0; font-size: 14px; }
-  table.portada td { border: 1px solid #000; padding: 4px 8px; vertical-align: top; }
+  table.portada { display: table; border-collapse: collapse; margin: 0 0 1.2em 0; font-size: 14px; color: #334155; }
+  table.portada td { border: 1px solid #334155; padding: 4px 8px; vertical-align: top; }
   table.portada td.etiqueta { font-weight: bold; text-transform: uppercase; white-space: nowrap; }
   table.portada ul { margin: 0; }
   table.portada p { margin: 0.6em 0 0 0; }
   img.logo-examen { margin-top: 25px; margin-bottom: 10px; } /* Separación logo cabecera */
-  .pendiente { color: #c00000; font-style: italic; font-weight: bold; }
+  .pendiente { color: #cc1237; font-style: italic; font-weight: bold; }
+  /* Títulos de ejercicio (nivel 1) y subtítulos (nivel 2) */
+  h1, h2, h3 { font-family: inherit; letter-spacing: -0.02em; }
+  h1 {
+    font-size: 30px; font-weight: bold; color: #cc1237; margin: 1.8em 0 0.7em 0;
+    display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap;
+  }
+  h1 .puntos {
+    font-size: 14px; font-weight: bold; color: #ffffff; background: #cc1237;
+    border-radius: 999px; padding: 0.25em 0.8em; white-space: nowrap; letter-spacing: 0;
+  }
+  h2 { font-size: 24px; font-weight: 600; color: #107dc1; margin-top: 1.6em; }
+  /* Código inline (texto entre comillas invertidas en enunciados) */
+  code {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+  p code, li code, td code {
+    color: #7d0682; background: transparent; padding: 0 0.15em; font-size: 14.5px;
+    white-space: normal; word-break: break-all;
+  }
+  /* Fragmentos de código fuente (R y Python) */
+  pre.r, pre.python, pre.sourceCode {
+    background: #f8fafc; border: 1.5px solid #dee2e6; border-left: 4px solid #246abf;
+    border-radius: 6px; padding: 12px 14px; margin: 0.8em 0 1em 0;
+  }
+  pre.python { border-left-color: #ffdc51; }
+  pre.r code, pre.python code {
+    background: transparent; border: 0; padding: 0; color: #334155; font-size: 14.5px;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  /* Salida de los fragmentos (resultados) */
+  pre:not([class]) {
+    background: #ffffff; border: 1.5px dashed #dee2e6; border-radius: 6px; padding: 10px 14px; margin: -0.4em 0 1em 0;
+  }
+  pre:not([class]) code { color: #64748b; font-size: 14px; white-space: pre-wrap; }
+  /* Colores sintaxis */
+  .hljs-comment, .hljs-quote { color: #64748b; font-style: italic; }
+  .hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-literal { color: #cc1237; }
+  .hljs-string, .hljs-regexp { color: #2e8b57; }
+  .hljs-number { color: #107dc1; }
+  .hljs-title, .hljs-function .hljs-title, .hljs-name { color: #7d0682; }
+  .hljs-params, .hljs-variable, .hljs-attr { color: #246abf; }
   </style>
   '
 
@@ -78,7 +125,25 @@ local({
   # -----------------------------------------------------------------------------
 
   es_html <- knitr::is_html_output()
-  if (es_html) cat("```{=html}\n", estilos_css, "\n```\n\n", sep = "")
+  if (es_html) {
+    cat("```{=html}\n", estilos_css, "\n```\n\n", sep = "")
+    # Mostrar "(X puntos)" de los títulos como una etiqueta destacada
+    cat('```{=html}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("h1").forEach(function (h) {
+    h.innerHTML = h.innerHTML.replace(/\\s*\\((\\d+(?:[.,]\\d+)?)\\s*(puntos?)\\)\\s*$/i,
+      \' <span class="puntos">$1 $2</span>\');
+  });
+});
+</script>
+```\n\n')
+  } else {
+    # PDF: títulos de ejercicio en color granate y con más espacio antes
+    cat("```{=latex}\n\\definecolor{euncet}{HTML}{CC1237}\n\\makeatletter\n",
+        "\\renewcommand\\section{\\@startsection{section}{1}{\\z@}{-5.5ex \\@plus -1ex \\@minus -.2ex}",
+        "{2.3ex \\@plus .2ex}{\\normalfont\\Large\\bfseries\\color{euncet}}}\n\\makeatother\n```\n\n", sep = "")
+  }
 
   # Leer el valor asignado a una variable en cualquier fragmento del .Rmd
   # (knitr ya conoce el código de todos los fragmentos antes de ejecutarlos,
