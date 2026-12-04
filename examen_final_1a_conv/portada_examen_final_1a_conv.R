@@ -141,10 +141,54 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 ```\n\n')
   } else {
-    # PDF: títulos de ejercicio en color granate y con más espacio antes
-    cat("```{=latex}\n\\definecolor{euncet}{HTML}{CC1237}\n\\makeatletter\n",
-        "\\renewcommand\\section{\\@startsection{section}{1}{\\z@}{-5.5ex \\@plus -1ex \\@minus -.2ex}",
-        "{2.3ex \\@plus .2ex}{\\normalfont\\Large\\bfseries\\color{euncet}}}\n\\makeatother\n```\n\n", sep = "")
+    # PDF: aspecto similar al HTML
+    #  - Fuente sin serifa (Segoe UI en Windows, Helvetica Neue en macOS, Arial;
+    #    si no hay ninguna, la sans de LaTeX) y fuente de código Consolas/Menlo
+    #  - Texto alineado a la izquierda (sin justificar)
+    #  - Viñetas: punto (nivel 1) y círculo (nivel 2), con sangría y espaciado moderados
+    #  - Código dentro del texto en color lila, como en el HTML
+    #  - Títulos de ejercicio en rojo corporativo y con más espacio antes
+    cat(r"(```{=latex}
+\definecolor{euncet}{HTML}{CC1237}
+\IfFontExistsTF{Segoe UI}{\setmainfont{Segoe UI}}{%
+  \IfFontExistsTF{Helvetica Neue}{\setmainfont{Helvetica Neue}}{%
+    \IfFontExistsTF{Arial}{\setmainfont{Arial}}{\renewcommand{\familydefault}{\sfdefault}}}}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{%
+  \IfFontExistsTF{Menlo}{\setmonofont{Menlo}}{}}
+\normalfont
+\raggedright
+\setlist[itemize]{leftmargin=1.4em, itemsep=0.3em, parsep=0pt, topsep=0.4em}
+\setlist[itemize,1]{label=\textbullet}
+\setlist[itemize,2]{label=$\circ$}
+\definecolor{codigoinline}{HTML}{7D0682}
+\let\textttoriginal\texttt
+\renewcommand{\texttt}[1]{\textcolor{codigoinline}{\textttoriginal{#1}}}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-5.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}{\normalfont\Large\bfseries\color{euncet}}}
+\makeatother
+```
+)")
+    cat("\n")
+
+    # PDF: partir las líneas de código y de resultados demasiado largas para que
+    # no se salgan del margen (solo afecta a cómo se muestran, no a la ejecución)
+    ancho_pdf <- 85
+    options(width = ancho_pdf)
+    partir_lineas <- function(x) {
+      lineas <- unlist(strsplit(paste(x, collapse = "\n"), "\n", fixed = TRUE))
+      unlist(lapply(lineas, function(l) {
+        n <- nchar(l)
+        if (is.na(n) || n <= ancho_pdf) return(l)
+        inicios <- seq(1, n, by = ancho_pdf)
+        substring(l, inicios, pmin(inicios + ancho_pdf - 1, n))
+      }))
+    }
+    hook_codigo <- knitr::knit_hooks$get("source")
+    hook_salida <- knitr::knit_hooks$get("output")
+    knitr::knit_hooks$set(
+      source = function(x, options) hook_codigo(partir_lineas(x), options),
+      output = function(x, options) hook_salida(paste0(paste(partir_lineas(x), collapse = "\n"), "\n"), options)
+    )
   }
 
   # Leer el valor asignado a una variable en cualquier fragmento del .Rmd
