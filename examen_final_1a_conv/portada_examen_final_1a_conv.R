@@ -101,6 +101,8 @@ local({
     border-radius: 6px; padding: 12px 14px; margin: 0.8em 0 1em 0;
   }
   pre.python { border-left-color: #ffdc51; }
+  /* Sangría de fragmentos y resultados alineada con el texto de las viñetas */
+  .section pre.r, .section pre.python, .section pre.sourceCode, .section pre:not([class]) { margin-left: 1.1em; }
   pre.r code, pre.python code {
     background: transparent; border: 0; padding: 0; color: #334155; font-size: 14.5px;
     white-space: pre-wrap; word-break: break-all;
@@ -216,14 +218,18 @@ document.addEventListener("DOMContentLoaded", function () {
   )
   area_estudiante_original <- c(
     '<!-- ▼▼▼▼▼▼▼▼▼▼▼▼ ABAJO: FRAGMENTOS DE CÓDIGO DEL ESTUDIANTE (INICIO DEL EXAMEN) ▼▼▼▼▼▼▼▼▼▼▼▼ -->',
-    '# Ejercicio 1',
-    '- Escribe',
-    '```{r student-name, include=FALSE}',
+    '# Ejercicio 1: cargar paquetes (5 puntos)',
+    '- En el siguiente fragmento de código de R, sustituye el texto `Nombre y apellidos` por tu nombre y apellidos sin eliminar las comillas (p. ej., `nombre_estudiante <- "Raúl Hileno González"`).',
+    '```{r}',
     'nombre_estudiante <- "Nombre y apellidos"',
     '```',
-    '- Crea',
-    '```{r exercise-1}',
-    '```'
+    '- Crea un nuevo fragmento de código de R o Python y realiza lo siguiente:',
+    '  - Si vas a realizar el examen con R, carga como mínimo los paquetes `readr`, `dplyr`, `skimr` y `ggplot2`.',
+    '  - Si vas a realizar el examen con Python, importa como mínimo el paquete `pandas` con el alias `pd`, el módulo `os`, la función `skim()` del paquete `skimpy`, el paquete `seaborn` con el alias `sns`, el módulo `pyplot` del paquete `matplotlib` con el alias `plt` y el paquete `numpy` con el alias `np`.',
+    '  - Si lo necesitas, puedes cargar o importar otros paquetes diferentes a los recomendados.',
+    '  - Comenta el código utilizando el símbolo `#` (p. ej., `# Cargar paquetes`).',
+    '<!-- CREA UN NUEVO FRAGMENTO DE CÓDIGO DE R O PYTHON AQUÍ -->',
+    '# Ejercicio 2: importar datos (5 puntos)'
   )
 
   normalizar <- function(x) {
