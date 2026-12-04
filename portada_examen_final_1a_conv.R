@@ -1,0 +1,209 @@
+# =============================================================================
+# PORTADA EXAMEN FINAL 1a CONVOCATORIA
+# Análisis y Visualización de Datos - Euncet Business School (UPC)
+#
+# Este script lo carga el .Rmd del examen. Genera los estilos, la cabecera con
+# el logo, las tablas de la portada (HTML o PDF según el formato de salida) y
+# el salto de página. Para cambiar fecha, instrucciones, material o
+# puntuaciones, edita solo la lista `datos_examen`.
+# =============================================================================
+
+# Todo va dentro de local() para no dejar variables auxiliares en el entorno
+# del estudiante (solo se aplican las opciones globales de knitr).
+local({
+
+  url_repo <- "https://raw.githubusercontent.com/EasySportsApps/analisis-visualizacion-datos-euncet/main/examen_final_1a_conv/"
+
+  # Opciones globales fragmentos código: ocultar mensajes y avisos
+  knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+
+  # -----------------------------------------------------------------------------
+  # DATOS EXAMEN (editar aquí)
+  # -----------------------------------------------------------------------------
+
+  datos_examen <- list(
+    asignatura = "Análisis y Visualización de Datos",
+    modalidad  = "Presencial",
+    profesor   = "Raúl Hileno González",
+    fecha      = "Martes 12/01/2027, 9:15-11:15 h",
+    grupo      = "G1P-BCD",
+    grado      = "Grado en Gestión y Digitalización en el Deporte",
+    duracion   = "2 horas",
+    instrucciones_generales = c(
+      "Colocar encima de la mesa el DNI, NIE, pasaporte o carné de conducir o de estudiante de la UPC.",
+      "No está permitido llevar encima ni tener sobre la mesa teléfonos o relojes inteligentes. Cualquier otro utensilio o efecto personal deberá dejarse en el suelo donde indique el docente.",
+      "No está permitido salir momentáneamente del aula durante la realización del examen.",
+      "Entregar **todos** los documentos del examen antes de salir del aula."
+    ),
+    aviso = "Cualquier irregularidad o acción sospechosa de prácticas deshonestas en la realización del examen comportará la invalidación del examen de las personas implicadas y la asignatura quedará suspendida con un 0, sin posibilidad de presentarse a la 2ª convocatoria.",
+    # Campos pendientes: sustituir NULL por un vector de textos, p. ej. c("Texto 1", "Texto 2")
+    instrucciones_especificas = NULL,
+    material = c(
+      "Internet",
+      "Ordenador personal",
+      "RStudio, Positron o Visual Studio Code",
+      "R o Python",
+      "R Script o Python Script personal",
+      "Material docente del campus virtual"
+    ),
+    puntuaciones              = NULL
+  )
+
+  # -----------------------------------------------------------------------------
+  # ESTILOS CSS (solo HTML)
+  # -----------------------------------------------------------------------------
+
+  estilos_css <- '
+  <style>
+  h1 { font-weight: bold; } /* Estilo títulos nivel 1 */
+  body { font-size: 16px; line-height: 1.5; } /* Estilo texto general */
+  ul { padding-left: 1.2em; } /* Estilo listas */
+  a { word-break: break-all; } /* Estilo enlaces */
+  code { font-size: 16px; white-space: normal; word-break: normal; } /* Estilo código inline */
+  pre code { font-size: 15px; white-space: pre-wrap; word-break: break-all; } /* Estilo código fragmentos */
+  table { display: block; max-width: 100%; overflow-x: auto; font-size: 14px; } /* Estilo tablas */
+  /* Estilos portada examen */
+  table.portada { display: table; border-collapse: collapse; margin: 0 0 1.2em 0; font-size: 14px; }
+  table.portada td { border: 1px solid #000; padding: 4px 8px; vertical-align: top; }
+  table.portada td.etiqueta { font-weight: bold; text-transform: uppercase; white-space: nowrap; }
+  table.portada ul { margin: 0; }
+  table.portada p { margin: 0.6em 0 0 0; }
+  img.logo-examen { margin-top: 25px; margin-bottom: 10px; } /* Separación logo cabecera */
+  .pendiente { color: #c00000; font-style: italic; font-weight: bold; }
+  </style>
+  '
+
+  # -----------------------------------------------------------------------------
+  # GENERACIÓN PORTADA (no hace falta modificar)
+  # -----------------------------------------------------------------------------
+
+  es_html <- knitr::is_html_output()
+  if (es_html) cat("```{=html}\n", estilos_css, "\n```\n\n", sep = "")
+
+  # Nombre estudiante: se lee del fragmento "nombre-estudiante" situado antes del ejercicio 1
+  # (knitr ya conoce el código de todos los fragmentos antes de ejecutarlos)
+  estudiante <- ""
+  codigo_nombre <- knitr::knit_code$get("nombre-estudiante")
+  if (!is.null(codigo_nombre)) {
+    entorno_nombre <- new.env()
+    try(eval(parse(text = codigo_nombre), envir = entorno_nombre), silent = TRUE)
+    if (exists("nombre_estudiante", envir = entorno_nombre)) {
+      estudiante <- trimws(paste(get("nombre_estudiante", envir = entorno_nombre), collapse = " "))
+    }
+  }
+  if (is.na(estudiante) || estudiante == "Nombre y apellidos") estudiante <- ""
+
+  # Calificación (0-100, sin decimales): se lee del fragmento "calificacion"
+  # que rellena el profesor. NA o vacío = casilla en blanco.
+  nota_texto <- ""
+  codigo_nota <- knitr::knit_code$get("calificacion")
+  if (!is.null(codigo_nota)) {
+    entorno_nota <- new.env()
+    try(eval(parse(text = codigo_nota), envir = entorno_nota), silent = TRUE)
+    if (exists("calificacion", envir = entorno_nota)) {
+      nota <- suppressWarnings(as.numeric(get("calificacion", envir = entorno_nota)[1]))
+      if (length(nota) == 1 && !is.na(nota)) {
+        nota_texto <- if (nota >= 0 && nota <= 100 && nota == round(nota)) {
+          format(nota, scientific = FALSE)
+        } else if (knitr::is_html_output()) {
+          '<span class="pendiente">No válida</span>'
+        } else {
+          "\\textcolor{red}{\\textbf{\\textit{No válida}}}"
+        }
+      }
+    }
+  }
+
+  # Logo cabecera: se descarga de GitHub si no está en la carpeta del .Rmd
+  logo <- "logo_euncet_upc_examen_final_1a_conv.png"
+  if (!file.exists(logo)) {
+    try(download.file(paste0(url_repo, logo), logo, mode = "wb", quiet = TRUE), silent = TRUE)
+  }
+
+  # Escapar caracteres especiales y convertir **negrita** según formato salida
+  formatear <- function(x) {
+    if (es_html) {
+      x <- gsub("&", "&amp;", x, fixed = TRUE)
+      x <- gsub("<", "&lt;", x, fixed = TRUE)
+      x <- gsub(">", "&gt;", x, fixed = TRUE)
+      gsub("\\*\\*(.+?)\\*\\*", "<b><u>\\1</u></b>", x, perl = TRUE)
+    } else {
+      x <- gsub("\\", "\\textbackslash{}", x, fixed = TRUE)
+      x <- gsub("([&%$#_{}])", "\\\\\\1", x)
+      x <- gsub("~", "\\textasciitilde{}", x, fixed = TRUE)
+      x <- gsub("^", "\\textasciicircum{}", x, fixed = TRUE)
+      gsub("\\*\\*(.+?)\\*\\*", "\\\\underline{\\\\textbf{\\1}}", x, perl = TRUE)
+    }
+  }
+
+  # Contenido celda: texto simple, lista de puntos o aviso "a rellenar"
+  celda <- function(x, lista = FALSE) {
+    if (is.null(x) || length(x) == 0) {
+      return(if (es_html) '<span class="pendiente">A rellenar por el profesor</span>'
+             else "\\textcolor{red}{\\textbf{\\textit{A rellenar por el profesor}}}")
+    }
+    x <- formatear(x)
+    if (!lista && length(x) == 1) return(x)
+    if (es_html) paste0("<ul>", paste0("<li>", x, "</li>", collapse = ""), "</ul>")
+    else paste0("\\begin{itemize}[leftmargin=*,nosep,topsep=0pt]",
+                paste0("\\item ", x, collapse = " "), "\\end{itemize}")
+  }
+
+  # Construir tabla con dos columnas (etiqueta | contenido)
+  tabla <- function(filas, ancho_etiqueta = "4.6cm") {
+    if (es_html) {
+      cuerpo <- paste0('<tr><td class="etiqueta">', names(filas), '</td><td>', filas, '</td></tr>',
+                       collapse = "\n")
+      paste0('<table class="portada">\n', cuerpo, '\n</table>\n')
+    } else {
+      cuerpo <- paste0("\\textbf{", toupper(names(filas)), "} & ", filas, " \\\\ \\hline",
+                       collapse = "\n")
+      paste0("{\\small\\renewcommand{\\arraystretch}{1.25}\\noindent\\begin{tabular}{|>{\\raggedright\\arraybackslash\\hyphenpenalty=10000}p{", ancho_etiqueta,
+             "}|>{\\raggedright\\arraybackslash}p{\\dimexpr\\linewidth-", ancho_etiqueta,
+             "-4\\tabcolsep-3\\arrayrulewidth}|}\n\\hline\n", cuerpo, "\n\\end{tabular}}\n")
+    }
+  }
+
+  d <- datos_examen
+
+  datos <- c(
+    "Asignatura:"         = celda(d$asignatura),
+    "Modalidad:"          = celda(d$modalidad),
+    "Profesor:"           = celda(d$profesor),
+    "Fecha:"              = celda(d$fecha),
+    "Nombre estudiante:"  = formatear(estudiante),
+    "Grupo clase:"        = celda(d$grupo),
+    "Grado:"              = celda(d$grado)
+  )
+
+  instrucciones <- c(
+    "Duración del examen:"            = celda(d$duracion),
+    "Instrucciones generales:"        = paste0(celda(d$instrucciones_generales, lista = TRUE),
+                                               if (es_html) "<p>" else "\\par\\smallskip ",
+                                               formatear(d$aviso),
+                                               if (es_html) "</p>" else ""),
+    "Instrucciones específicas:"      = celda(d$instrucciones_especificas, lista = TRUE),
+    "Material que se puede utilizar:" = celda(d$material, lista = TRUE),
+    "Puntuaciones:"                   = celda(d$puntuaciones, lista = TRUE)
+  )
+
+  calificacion <- if (es_html) {
+    paste0('<table class="portada"><tr><td class="etiqueta" style="vertical-align: middle;">Calificación:</td><td style="width: 90px; height: 45px; vertical-align: middle; text-align: center; font-size: 20px; font-weight: bold;">',
+           nota_texto, '</td></tr></table>\n')
+  } else {
+    paste0("\\noindent\\begin{tabular}{|l|l|}\n\\hline\n\\parbox[c][1.1cm][c]{3.1cm}{\\textbf{CALIFICACIÓN:}} & \\parbox[c][1.1cm][c]{2.5cm}{\\centering\\Large\\textbf{",
+           nota_texto, "}} \\\\ \\hline\n\\end{tabular}\n")
+  }
+
+  salto <- if (es_html) "\n" else "\n\\medskip\n\n"
+
+  if (file.exists(logo)) cat("![](", logo, "){width=100% .logo-examen}\n\n", sep = "")
+  # Bloque bruto (raw) para que Pandoc no reinterprete el HTML/LaTeX generado
+  formato <- if (es_html) "html" else "latex"
+  cat("```{=", formato, "}\n", tabla(datos), salto, calificacion, salto, tabla(instrucciones),
+      "\n```\n", sep = "")
+
+  # Salto de página después de la portada (solo PDF)
+  if (!es_html) cat("\n```{=latex}\n\\newpage\n```\n")
+
+})
