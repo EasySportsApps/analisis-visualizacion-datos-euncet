@@ -38,7 +38,9 @@ local({
     aviso = "Cualquier irregularidad o acción sospechosa de prácticas deshonestas en la realización del examen comportará la invalidación del examen de las personas implicadas y la asignatura quedará suspendida con un 0, sin posibilidad de presentarse a la 2ª convocatoria.",
     # Formato admitido en los textos: **negrita**, *cursiva*, `código` y enlaces https://...
     # (para dejar un campo pendiente, usa NULL: saldrá "A rellenar por el profesor")
-    instrucciones_especificas = c(
+    # Para viñetas de segundo nivel, usa list() y pon las subviñetas en sub = c(...)
+    # justo después de la viñeta de la que dependen
+    instrucciones_especificas = list(
       "Entra en el campus virtual (https://campus.myeuncet.com/).",
       "Accede a la asignatura *Análisis y Visualización de Datos*.",
       "Ve a la sección *Material de la asignatura*.",
@@ -47,8 +49,13 @@ local({
       "Guarda todos los archivos del examen en la carpeta creada.",
       "Abre el archivo `examen_nombre_apellidos.Rmd` desde la carpeta creada.",
       "Realiza el examen leyendo atentamente el enunciado de cada ejercicio.",
-      "Renderiza el archivo `.Rmd` a formato HTML (se recomienda renderizar el archivo al finalizar cada ejercicio).",
-      "Envía la carpeta comprimida al profesor con los archivos `examen_nombre_apellidos.Rmd`, `examen_nombre_apellidos.html` y `conversation-export.html`."
+      "Renderiza el archivo `.Rmd` a formato HTML.",
+      "Envía la carpeta comprimida al profesor con los siguientes archivos:",
+      sub = c(
+        "`examen_nombre_apellidos.Rmd`",
+        "`examen_nombre_apellidos.html`",
+        "`conversation-export.html`"
+      )
     ),
     material = c(
       "Internet",
@@ -356,12 +363,27 @@ document.addEventListener("DOMContentLoaded", function () {
       return(if (es_html) '<span class="pendiente">A rellenar por el profesor</span>'
              else "\\textcolor{red}{\\textbf{\\textit{A rellenar por el profesor}}}")
     }
-    x <- formatear(x)
-    if (!lista && length(x) == 1) return(x)
-    if (es_html) paste0("<ul>", paste0("<li>", x, "</li>", collapse = ""), "</ul>")
+    if (!is.list(x) && !lista && length(x) == 1) return(formatear(x))
+    # Lista de viñetas. Si x es una list(), los elementos llamados "sub" son
+    # viñetas de segundo nivel del elemento anterior.
+    elementos <- as.list(x)
+    nombres <- names(elementos); if (is.null(nombres)) nombres <- rep("", length(elementos))
+    items <- character(0)
+    for (k in seq_along(elementos)) {
+      if (nombres[k] == "sub" && length(items) > 0) {
+        sub_items <- formatear(unlist(elementos[[k]]))
+        sublista <- if (es_html) paste0("<ul>", paste0("<li>", sub_items, "</li>", collapse = ""), "</ul>")
+                    else paste0("\\begin{itemize}[leftmargin=*,nosep,topsep=0pt]",
+                                paste0("\\item ", sub_items, collapse = " "), "\\end{itemize}")
+        items[length(items)] <- paste0(items[length(items)], sublista)
+      } else {
+        items <- c(items, formatear(unlist(elementos[[k]])))
+      }
+    }
+    if (es_html) paste0("<ul>", paste0("<li>", items, "</li>", collapse = ""), "</ul>")
     else paste0("\\begin{minipage}[t]{\\linewidth}\\raggedright\\hyphenpenalty=10000\\exhyphenpenalty=10000\\strut\\vspace*{-\\baselineskip}",
                 "\\begin{itemize}[leftmargin=*,nosep,topsep=0pt]",
-                paste0("\\item ", x, collapse = " "),
+                paste0("\\item ", items, collapse = " "),
                 "\\end{itemize}\\vspace{0.15\\baselineskip}\\end{minipage}")
   }
 
