@@ -58,10 +58,10 @@ local({
     ),
     puntuaciones = c(
       "El examen consta de 10 ejercicios.",
-      "La puntuación de cada ejercicio se indica en su título.",
+      "La puntuación de cada ejercicio se indica al lado de su título.",
       "La puntuación mínima del examen es de 0 puntos.",
       "La puntuación máxima del examen es de 100 puntos.",
-      "Cada petición de ayuda resta 2,5 puntos de la nota final."
+      "Cada petición de ayuda resta 2.5 puntos de la nota final del examen."
     )
   )
 
