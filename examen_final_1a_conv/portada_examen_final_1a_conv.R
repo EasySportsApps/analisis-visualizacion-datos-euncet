@@ -187,7 +187,8 @@ document.addEventListener("DOMContentLoaded", function () {
     #  - Texto alineado a la izquierda (sin justificar)
     #  - Viñetas: punto (nivel 1) y círculo (nivel 2), con sangría y espaciado moderados
     #  - Código dentro del texto en color lila, como en el HTML
-    #  - Títulos de ejercicio en rojo corporativo; cada ejercicio (#) empieza en página nueva
+    #  - Títulos de ejercicio en rojo corporativo; cada título # empieza en página nueva,
+    #    salvo el primero y el Ejercicio 1 (que va justo después de "Importante")
     cat(r"(```{=latex}
 \definecolor{euncet}{HTML}{CC1237}
 \IfFontExistsTF{Segoe UI}{\setmainfont{Segoe UI}}{%
@@ -204,7 +205,7 @@ document.addEventListener("DOMContentLoaded", function () {
 \let\textttoriginal\texttt
 \renewcommand{\texttt}[1]{\textcolor{codigoinline}{\textttoriginal{#1}}}
 \makeatletter
-\renewcommand\section{\clearpage\@startsection{section}{1}{\z@}{-5.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}{\normalfont\Large\bfseries\color{euncet}}}
+\renewcommand\section{\@startsection{section}{1}{\z@}{-5.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}{\normalfont\Large\bfseries\color{euncet}}}
 % \necesitolineas{n}: si no caben n líneas en lo que queda de página, salta a la siguiente
 \newcommand{\necesitolineas}[1]{\par\penalty-100\begingroup
   \setlength{\dimen@}{#1\baselineskip}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
@@ -239,6 +240,24 @@ document.addEventListener("DOMContentLoaded", function () {
     max_lineas_pagina <- 48
     knitr::knit_hooks$set(document = function(x) {
       lineas <- unlist(strsplit(paste(x, collapse = "\n"), "\n", fixed = TRUE))
+
+      # Saltos de página antes de cada título de nivel 1 (# ...), excepto el
+      # primero (la portada ya termina con salto) y el "Ejercicio 1"
+      dentro_bloque <- FALSE
+      n_titulos <- 0
+      con_saltos <- character(0)
+      for (l in lineas) {
+        if (grepl("^```", l)) dentro_bloque <- !dentro_bloque
+        if (!dentro_bloque && grepl("^# ", l)) {
+          n_titulos <- n_titulos + 1
+          if (n_titulos > 1 && !grepl("^#\\s+Ejercicio\\s+1\\b", l)) {
+            con_saltos <- c(con_saltos, "", "```{=latex}", "\\clearpage", "```", "")
+          }
+        }
+        con_saltos <- c(con_saltos, l)
+      }
+      lineas <- con_saltos
+
       es_apertura <- function(l) grepl("^```", l) && !grepl("^```\\s*\\{=", l)
       es_relleno <- function(l) !nzchar(trimws(l)) || l %in% c("\\begingroup\\footnotesize", "\\endgroup")
       salida <- character(0)
