@@ -211,7 +211,7 @@ document.addEventListener("DOMContentLoaded", function () {
     #  - Texto alineado a la izquierda (sin justificar)
     #  - Viñetas: punto (nivel 1) y círculo (nivel 2), con sangría y espaciado moderados
     #  - Código dentro del texto en color lila, como en el HTML
-    #  - Código de los fragmentos en letra algo más pequeña que el texto
+    #  - Código de los fragmentos en letra más pequeña que el texto (Python aún más)
     #  - Enlaces en azul corporativo y con la misma fuente que el texto
     #  - Títulos de ejercicio en rojo corporativo; cada título # empieza en página nueva,
     #    salvo el primero y el Ejercicio 1 (que va justo después de "Importante")
@@ -232,8 +232,10 @@ document.addEventListener("DOMContentLoaded", function () {
 \urlstyle{same}
 \let\textttoriginal\texttt
 \renewcommand{\texttt}[1]{\textcolor{codigoinline}{\textttoriginal{#1}}}
-% Código de los fragmentos en letra algo más pequeña que el texto de las viñetas
-\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+% Código de los fragmentos en letra más pequeña que el texto de las viñetas
+% (R en \small y Python en \footnotesize; el tamaño lo cambia el hook "source")
+\newcommand{\tamcodigo}{\small}
+\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\tamcodigo}
 \makeatletter
 \renewcommand\section{\@startsection{section}{1}{\z@}{-5.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus .2ex}{\normalfont\Large\bfseries\color{euncet}}}
 % \necesitolineas{n}: si no caben n líneas en lo que queda de página, salta a la siguiente
@@ -253,6 +255,7 @@ document.addEventListener("DOMContentLoaded", function () {
     # no se salgan del margen (solo afecta a cómo se muestran, no a la ejecución).
     # Los resultados van en letra más pequeña para que quepan tablas anchas.
     ancho_codigo_pdf <- 92
+    ancho_codigo_python_pdf <- 104
     ancho_salida_pdf <- 108
     options(width = ancho_salida_pdf - 3)
     partir_lineas <- function(x, ancho) {
@@ -323,7 +326,16 @@ document.addEventListener("DOMContentLoaded", function () {
     })
 
     knitr::knit_hooks$set(
-      source = function(x, options) hook_codigo(partir_lineas(x, ancho_codigo_pdf), options),
+      source = function(x, options) {
+        if (identical(options$engine, "python")) {
+          # Python: letra más pequeña (\footnotesize) y líneas algo más largas
+          paste0("\n\n\\begingroup\\renewcommand{\\tamcodigo}{\\footnotesize}\n",
+                 hook_codigo(partir_lineas(x, ancho_codigo_python_pdf), options),
+                 "\n\\endgroup\n\n")
+        } else {
+          hook_codigo(partir_lineas(x, ancho_codigo_pdf), options)
+        }
+      },
       output = function(x, options) paste0(
         "\n\n\\begingroup\\footnotesize\n",
         hook_salida(paste0(paste(partir_lineas(x, ancho_salida_pdf), collapse = "\n"), "\n"), options),
