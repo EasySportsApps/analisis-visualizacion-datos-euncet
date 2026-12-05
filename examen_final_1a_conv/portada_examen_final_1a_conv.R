@@ -25,10 +25,10 @@ local({
     asignatura = "Análisis y Visualización de Datos",
     modalidad  = "Presencial",
     profesor   = "Raúl Hileno González",
-    fecha      = "Martes 12/01/2027, 9:15-11:15 h",
+    fecha      = "Martes 12/01/2027, 9:15-11:45 h",
     grupo      = "G1P-BCD",
     grado      = "Grado en Gestión y Digitalización en el Deporte",
-    duracion   = "2 horas",
+    duracion   = "2 horas y 30 minutos",
     instrucciones_generales = c(
       "Colocar encima de la mesa el DNI, NIE, pasaporte o carné de conducir o de estudiante de la UPC.",
       "No está permitido llevar encima ni tener sobre la mesa teléfonos o relojes inteligentes.",
@@ -190,6 +190,7 @@ document.addEventListener("DOMContentLoaded", function () {
     #  - Texto alineado a la izquierda (sin justificar)
     #  - Viñetas: punto (nivel 1) y círculo (nivel 2), con sangría y espaciado moderados
     #  - Código dentro del texto en color lila, como en el HTML
+    #  - Enlaces en azul corporativo y con la misma fuente que el texto
     #  - Títulos de ejercicio en rojo corporativo; cada título # empieza en página nueva,
     #    salvo el primero y el Ejercicio 1 (que va justo después de "Importante")
     cat(r"(```{=latex}
@@ -205,6 +206,8 @@ document.addEventListener("DOMContentLoaded", function () {
 \setlist[itemize,1]{label=\textbullet}
 \setlist[itemize,2]{label=$\circ$}
 \definecolor{codigoinline}{HTML}{7D0682}
+\definecolor{enlace}{HTML}{107DC1}
+\urlstyle{same}
 \let\textttoriginal\texttt
 \renewcommand{\texttt}[1]{\textcolor{codigoinline}{\textttoriginal{#1}}}
 \makeatletter
@@ -213,6 +216,10 @@ document.addEventListener("DOMContentLoaded", function () {
 \newcommand{\necesitolineas}[1]{\par\penalty-100\begingroup
   \setlength{\dimen@}{#1\baselineskip}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
   \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
+% Enlaces en azul: la plantilla de Pandoc los deja en negro (hidelinks), así que se activa el color aquí
+\def\Hy@colorlink#1{\begingroup\HyColor@UseColor#1}
+\def\Hy@endcolorlink{\endgroup}
+\hypersetup{urlcolor=enlace, linkcolor=enlace}
 \makeatother
 ```
 )")
