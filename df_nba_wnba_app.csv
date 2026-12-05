@@ -1,4 +1,4 @@
-﻿id,league,player_name,usa_player,position,age_corrected_completed_years,height_cm
+﻿id,league,player_name,usa_player,position,age_corrected_years,height_cm
 1,NBA,A.J. Lawson,No,Guard,25.5,198
 2,NBA,AJ Green,Yes,Guard,26.5,193
 3,NBA,AJ Johnson,Yes,Guard,20.5,195
