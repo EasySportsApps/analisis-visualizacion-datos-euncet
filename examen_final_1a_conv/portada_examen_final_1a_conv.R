@@ -129,6 +129,8 @@ local({
   pre.python { border-left-color: #ffdc51; }
   /* Sangría de fragmentos y resultados alineada con el texto de las viñetas */
   .section pre.r, .section pre.python, .section pre.sourceCode, .section pre:not([class]) { margin-left: 1.1em; }
+  /* Misma sangría para tablas, textos y gráficos de salida (p. ej., skim() de R) */
+  .section > table:not(.portada), .section > p { margin-left: 1.1em; max-width: calc(100% - 1.1em); }
   pre.r code, pre.python code {
     background: transparent; border: 0; padding: 0; color: #334155; font-size: 14.5px;
     white-space: pre-wrap; word-break: break-all;
