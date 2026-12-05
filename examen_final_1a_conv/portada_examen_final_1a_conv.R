@@ -31,11 +31,11 @@ local({
     duracion   = "2 horas",
     instrucciones_generales = c(
       "Colocar encima de la mesa el DNI, NIE, pasaporte o carné de conducir o de estudiante de la UPC.",
-      "No está permitido llevar encima ni tener sobre la mesa teléfonos o relojes inteligentes. Cualquier otro utensilio o efecto personal deberá dejarse en el suelo donde indique el docente.",
+      "No está permitido llevar encima ni tener sobre la mesa teléfonos o relojes inteligentes.",
       "No está permitido salir momentáneamente del aula durante la realización del examen.",
-      "Entregar **todos** los documentos del examen antes de salir del aula."
+      "Entregar **todos** los documentos del examen antes de salir del aula.",
+      "Cualquier irregularidad o acción sospechosa de prácticas deshonestas en la realización del examen comportará la invalidación del examen de las personas implicadas y la asignatura quedará suspendida con un 0, sin posibilidad de presentarse a la 2ª convocatoria."
     ),
-    aviso = "Cualquier irregularidad o acción sospechosa de prácticas deshonestas en la realización del examen comportará la invalidación del examen de las personas implicadas y la asignatura quedará suspendida con un 0, sin posibilidad de presentarse a la 2ª convocatoria.",
     # Formato admitido en los textos: **negrita**, *cursiva*, `código` y enlaces https://...
     # (para dejar un campo pendiente, usa NULL: saldrá "A rellenar por el profesor")
     # Para viñetas de segundo nivel, usa list() y pon las subviñetas en sub = c(...)
@@ -416,10 +416,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   instrucciones <- c(
     "Duración del examen:"            = celda(d$duracion),
-    "Instrucciones generales:"        = paste0(celda(d$instrucciones_generales, lista = TRUE),
-                                               if (es_html) "<p>" else "\\par\\smallskip ",
-                                               formatear(d$aviso),
-                                               if (es_html) "</p>" else ""),
+    "Instrucciones generales:"        = celda(d$instrucciones_generales, lista = TRUE),
     "Instrucciones específicas:"      = celda(d$instrucciones_especificas, lista = TRUE),
     "Material que se puede utilizar:" = celda(d$material, lista = TRUE),
     "Puntuaciones:"                   = celda(d$puntuaciones, lista = TRUE)
