@@ -110,7 +110,7 @@ local({
   }
   p code, li code, td code {
     color: #7d0682; background: transparent; padding: 0 0.15em; font-size: 14.5px;
-    white-space: normal; word-break: break-all;
+    white-space: nowrap; word-break: normal; /* no partir código breve a mitad de palabra */
   }
   /* Fragmentos de código fuente (R y Python) */
   pre.r, pre.python, pre.sourceCode {
