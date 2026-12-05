@@ -271,13 +271,31 @@ document.addEventListener("DOMContentLoaded", function () {
     ancho_codigo_python_pdf <- 104
     ancho_salida_pdf <- 108
     options(width = ancho_salida_pdf - 3)
-    partir_lineas <- function(x, ancho) {
+    # Código: se corta en el último espacio antes del límite (sin partir palabras)
+    # y la continuación se sangra 2 espacios más que la línea original; si no hay
+    # ningún espacio en la segunda mitad (p. ej., una URL larga), se corta por
+    # caracteres. Resultados (tablas de texto): se siguen cortando por caracteres.
+    partir_lineas <- function(x, ancho, palabras = TRUE) {
       lineas <- unlist(strsplit(paste(x, collapse = "\n"), "\n", fixed = TRUE))
       unlist(lapply(lineas, function(l) {
         n <- nchar(l)
         if (is.na(n) || n <= ancho) return(l)
-        inicios <- seq(1, n, by = ancho)
-        substring(l, inicios, pmin(inicios + ancho - 1, n))
+        if (!palabras) {
+          inicios <- seq(1, n, by = ancho)
+          return(substring(l, inicios, pmin(inicios + ancho - 1, n)))
+        }
+        sangria <- paste0(sub("^(\\s*).*$", "\\1", l), "  ")
+        trozos <- character(0)
+        resto <- l
+        while (nchar(resto) > ancho) {
+          espacios <- gregexpr(" ", substr(resto, 1, ancho + 1), fixed = TRUE)[[1]]
+          espacios <- espacios[espacios > nchar(sangria) + 1]
+          # Sin espacios útiles (o solo al principio, p. ej., antes de una URL): cortar por caracteres
+          corte <- if (length(espacios) > 0 && max(espacios) > ancho / 2) max(espacios) else ancho + 1
+          trozos <- c(trozos, sub("\\s+$", "", substr(resto, 1, corte - 1)))
+          resto <- paste0(sangria, sub("^\\s+", "", substr(resto, corte, nchar(resto))))
+        }
+        c(trozos, resto)
       }))
     }
     hook_codigo <- knitr::knit_hooks$get("source")
@@ -351,7 +369,7 @@ document.addEventListener("DOMContentLoaded", function () {
       },
       output = function(x, options) paste0(
         "\n\n\\begingroup\\footnotesize\n",
-        hook_salida(paste0(paste(partir_lineas(x, ancho_salida_pdf), collapse = "\n"), "\n"), options),
+        hook_salida(paste0(paste(partir_lineas(x, ancho_salida_pdf, palabras = FALSE), collapse = "\n"), "\n"), options),
         "\n\\endgroup\n\n")
     )
   }
