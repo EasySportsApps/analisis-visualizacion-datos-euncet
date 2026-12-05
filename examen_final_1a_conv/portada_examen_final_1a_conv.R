@@ -36,8 +36,18 @@ local({
       "Entregar **todos** los documentos del examen antes de salir del aula."
     ),
     aviso = "Cualquier irregularidad o acción sospechosa de prácticas deshonestas en la realización del examen comportará la invalidación del examen de las personas implicadas y la asignatura quedará suspendida con un 0, sin posibilidad de presentarse a la 2ª convocatoria.",
-    # Campos pendientes: sustituir NULL por un vector de textos, p. ej. c("Texto 1", "Texto 2")
-    instrucciones_especificas = NULL,
+    # Formato admitido en los textos: **negrita**, *cursiva*, `código` y enlaces https://...
+    # (para dejar un campo pendiente, usa NULL: saldrá "A rellenar por el profesor")
+    instrucciones_especificas = c(
+      "Entra en el campus virtual (https://campus.myeuncet.com/).",
+      "Accede a la asignatura *Análisis y Visualización de Datos*.",
+      "Ve a la sección *Material de la asignatura*.",
+      "Descarga el archivo `.Rmd` del examen.",
+      "Abre el archivo descargado.",
+      "Realiza el examen.",
+      "Renderiza el archivo `.Rmd` a formato HTML.",
+      "Envía los archivos `.Rmd` y `.html` al profesor."
+    ),
     material = c(
       "Internet",
       "Ordenador personal",
@@ -46,7 +56,13 @@ local({
       "R Script o Python Script personal",
       "Material docente del campus virtual"
     ),
-    puntuaciones              = NULL
+    puntuaciones = c(
+      "El examen consta de 10 ejercicios.",
+      "La puntuación de cada ejercicio se indica en su título.",
+      "La puntuación mínima del examen es de 0 puntos.",
+      "La puntuación máxima del examen es de 100 puntos.",
+      "Cada petición de ayuda resta 2,5 puntos de la nota final."
+    )
   )
 
   # -----------------------------------------------------------------------------
@@ -73,6 +89,7 @@ local({
   table.portada td { border: 1px solid #334155; padding: 4px 8px; vertical-align: top; }
   table.portada td.etiqueta { font-weight: bold; text-transform: uppercase; white-space: nowrap; }
   table.portada ul { margin: 0; }
+  table.portada td code { font-size: 13px; line-height: 1; padding: 0 0.1em; }
   table.portada p { margin: 0.6em 0 0 0; }
   img.logo-examen { margin-top: 25px; margin-bottom: 10px; } /* Separación logo cabecera */
   .pendiente { color: #cc1237; font-style: italic; font-weight: bold; }
@@ -294,79 +311,6 @@ document.addEventListener("DOMContentLoaded", function () {
   if (is.null(usuario_sistema) || is.na(usuario_sistema)) usuario_sistema <- ""
   hora_render <- format(Sys.time(), "%d/%m/%Y %H:%M:%S %Z")
 
-  # Control de fragmentos modificados: compara el .Rmd renderizado con el original.
-  #  - Área del profesor: desde el inicio hasta el separador "ARRIBA: FRAGMENTOS
-  #    DE CÓDIGO DEL PROFESOR" (incluido).
-  #  - Área del estudiante: todo lo que hay después (incluido el separador "ABAJO").
-  # Se ignoran las líneas en blanco. La línea "calificacion <- NA" forma parte del
-  # área del profesor: si el estudiante pone una nota, cuenta como modificación.
-  # IMPORTANTE: si cambias el .Rmd (zona del profesor o enunciados/plantilla del
-  # estudiante), actualiza también estos dos vectores.
-  area_profesor_original <- c(
-    '---',
-    'pagetitle: "ANÁLISIS Y VISUALIZACIÓN DE DATOS"',
-    'subject: "EXAMEN FINAL 1a CONV"',
-    'output:',
-    '  html_document: default',
-    '  pdf_document:',
-    '    latex_engine: xelatex',
-    '    extra_dependencies: ["xcolor", "array", "enumitem"]',
-    'geometry: margin=2cm',
-    '---',
-    '```{r, echo=FALSE, results="asis"}',
-    'source("https://raw.githubusercontent.com/EasySportsApps/analisis-visualizacion-datos-euncet/main/examen_final_1a_conv/portada_examen_final_1a_conv.R", encoding = "UTF-8")',
-    '```',
-    '```{r, include=FALSE}',
-    'calificacion <- NA',
-    '```',
-    '<!-- ▲▲▲▲▲▲▲▲▲▲▲▲ ARRIBA: FRAGMENTOS DE CÓDIGO DEL PROFESOR (NO MODIFICAR) ▲▲▲▲▲▲▲▲▲▲▲▲ -->'
-  )
-  area_estudiante_original <- c(
-    '<!-- ▼▼▼▼▼▼▼▼▼▼▼▼ ABAJO: FRAGMENTOS DE CÓDIGO DEL ESTUDIANTE (INICIO DEL EXAMEN) ▼▼▼▼▼▼▼▼▼▼▼▼ -->',
-    '# Ejercicio 1: cargar paquetes (5 puntos)',
-    '- En el siguiente fragmento de código de R, sustituye el texto `Nombre y apellidos` por tu nombre y apellidos sin eliminar las comillas (p. ej., `nombre_estudiante <- "Raúl Hileno González"`).',
-    '```{r}',
-    'nombre_estudiante <- "Nombre y apellidos"',
-    '```',
-    '- Crea un nuevo fragmento de código de R o Python y realiza lo siguiente:',
-    '  - Si vas a realizar el examen con R, carga como mínimo los paquetes `readr`, `dplyr`, `skimr` y `ggplot2`.',
-    '  - Si vas a realizar el examen con Python, importa como mínimo el paquete `pandas` con el alias `pd`, el módulo `os`, la función `skim()` del paquete `skimpy`, el paquete `seaborn` con el alias `sns`, el módulo `pyplot` del paquete `matplotlib` con el alias `plt` y el paquete `numpy` con el alias `np`.',
-    '  - Si lo necesitas, puedes cargar o importar otros paquetes diferentes a los recomendados.',
-    '  - Comenta el código utilizando el símbolo `#` (p. ej., `# Cargar paquetes`).',
-    '<!-- CREA UN NUEVO FRAGMENTO DE CÓDIGO DE R O PYTHON AQUÍ -->',
-    '# Ejercicio 2: importar datos (5 puntos)'
-  )
-
-  normalizar <- function(x) {
-    x <- sub("\\s+$", "", sub("\r$", "", enc2utf8(x)))
-    x[nzchar(trimws(x))]
-  }
-  profesor_modificado <- TRUE
-  estudiante_modificado <- TRUE
-  try({
-    lineas_rmd <- readLines(knitr::current_input(dir = TRUE), encoding = "UTF-8", warn = FALSE)
-    sep_abajo  <- grep("ABAJO: FRAGMENTOS DE CÓDIGO DEL ESTUDIANTE", lineas_rmd, fixed = TRUE)
-    sep_arriba <- grep("ARRIBA: FRAGMENTOS DE CÓDIGO DEL PROFESOR", lineas_rmd, fixed = TRUE)
-    # Punto de corte: separador de arriba; si falta, justo antes del de abajo
-    # (en ese caso el área del profesor ya no coincide y se marca como modificada)
-    corte <- if (length(sep_arriba) >= 1) sep_arriba[1] else sep_abajo[1] - 1
-    if (!is.na(corte)) {
-      profesor_modificado <- !identical(normalizar(lineas_rmd[seq_len(corte)]),
-                                        normalizar(area_profesor_original))
-      resto <- if (corte < length(lineas_rmd)) lineas_rmd[(corte + 1):length(lineas_rmd)] else character(0)
-      estudiante_modificado <- !identical(normalizar(resto), normalizar(area_estudiante_original))
-    }
-  }, silent = TRUE)
-  fragmentos_modificados <- if (profesor_modificado && estudiante_modificado) {
-    "Área del estudiante y del profesor"
-  } else if (profesor_modificado) {
-    "Solo área del profesor"
-  } else if (estudiante_modificado) {
-    "Solo área del estudiante"
-  } else {
-    "Ninguno"
-  }
-
   # Logo cabecera: se descarga de GitHub si no está en la carpeta del .Rmd
   logo <- "logo_euncet_upc_examen_final_1a_conv.png"
   if (!file.exists(logo)) {
@@ -375,17 +319,32 @@ document.addEventListener("DOMContentLoaded", function () {
 
   # Escapar caracteres especiales y convertir **negrita** según formato salida
   formatear <- function(x) {
+    # Formato admitido: **negrita** (subrayada), *cursiva*, `código` y enlaces https://...
     if (es_html) {
       x <- gsub("&", "&amp;", x, fixed = TRUE)
       x <- gsub("<", "&lt;", x, fixed = TRUE)
       x <- gsub(">", "&gt;", x, fixed = TRUE)
-      gsub("\\*\\*(.+?)\\*\\*", "<b><u>\\1</u></b>", x, perl = TRUE)
+      x <- gsub("`([^`]+)`", "<code>\\1</code>", x, perl = TRUE)
+      x <- gsub("\\*\\*(.+?)\\*\\*", "<b><u>\\1</u></b>", x, perl = TRUE)
+      x <- gsub("\\*(.+?)\\*", "<em>\\1</em>", x, perl = TRUE)
+      gsub("(https?://[^\\s()<]+)", "<a href=\"\\1\" target=\"_blank\">\\1</a>", x, perl = TRUE)
     } else {
+      # Proteger los enlaces antes de escapar caracteres especiales de LaTeX
+      enlaces <- regmatches(x, gregexpr("https?://[^\\s()]+", x, perl = TRUE))
+      x <- gsub("https?://[^\\s()]+", "@@ENLACE@@", x, perl = TRUE)
       x <- gsub("\\", "\\textbackslash{}", x, fixed = TRUE)
       x <- gsub("([&%$#_{}])", "\\\\\\1", x)
       x <- gsub("~", "\\textasciitilde{}", x, fixed = TRUE)
       x <- gsub("^", "\\textasciicircum{}", x, fixed = TRUE)
-      gsub("\\*\\*(.+?)\\*\\*", "\\\\underline{\\\\textbf{\\1}}", x, perl = TRUE)
+      x <- gsub("`([^`]+)`", "\\\\texttt{\\1}", x, perl = TRUE)
+      x <- gsub("\\*\\*(.+?)\\*\\*", "\\\\underline{\\\\textbf{\\1}}", x, perl = TRUE)
+      x <- gsub("\\*(.+?)\\*", "\\\\textit{\\1}", x, perl = TRUE)
+      for (k in seq_along(x)) {
+        for (url in enlaces[[k]]) {
+          x[k] <- sub("@@ENLACE@@", paste0("\\url{", url, "}"), x[k], fixed = TRUE)
+        }
+      }
+      x
     }
   }
 
@@ -398,8 +357,10 @@ document.addEventListener("DOMContentLoaded", function () {
     x <- formatear(x)
     if (!lista && length(x) == 1) return(x)
     if (es_html) paste0("<ul>", paste0("<li>", x, "</li>", collapse = ""), "</ul>")
-    else paste0("\\begin{itemize}[leftmargin=*,nosep,topsep=0pt]",
-                paste0("\\item ", x, collapse = " "), "\\end{itemize}")
+    else paste0("\\begin{minipage}[t]{\\linewidth}\\strut\\vspace*{-\\baselineskip}",
+                "\\begin{itemize}[leftmargin=*,nosep,topsep=0pt]",
+                paste0("\\item ", x, collapse = " "),
+                "\\end{itemize}\\vspace{0.15\\baselineskip}\\end{minipage}")
   }
 
   # Construir tabla con dos columnas (etiqueta | contenido)
@@ -455,8 +416,7 @@ document.addEventListener("DOMContentLoaded", function () {
   formato <- if (es_html) "html" else "latex"
   control <- c(
     "Usuario:"                    = formatear(usuario_sistema),
-    "Fecha y hora renderizado:"   = formatear(hora_render),
-    "Fragmentos de código modificados:" = formatear(fragmentos_modificados)
+    "Fecha y hora renderizado:"   = formatear(hora_render)
   )
   cat("```{=", formato, "}\n", tabla(datos), salto, calificacion, salto, tabla(instrucciones), salto, tabla(control),
       "\n```\n", sep = "")
