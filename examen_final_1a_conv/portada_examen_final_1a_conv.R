@@ -47,15 +47,16 @@ local({
       "Descarga el archivo `examen_nombre_apellidos.Rmd`.",
       "Crea una carpeta nueva en tu escritorio llamada `examen_nombre_apellidos`.",
       "Guarda todos los archivos del examen en la carpeta creada.",
-      "Abre el archivo `examen_nombre_apellidos.Rmd` desde la carpeta creada.",
+      "Abre el archivo `.Rmd` desde la carpeta creada.",
       "Realiza el examen leyendo atentamente el enunciado de cada ejercicio.",
       "Renderiza el archivo `.Rmd` a formato HTML.",
-      "Envía la carpeta comprimida al profesor con los siguientes archivos:",
+      "Comprime la carpeta `examen_nombre_apellidos` y envíala al profesor con los siguientes archivos:",
       sub = c(
         "`examen_nombre_apellidos.Rmd`",
         "`examen_nombre_apellidos.html`",
         "`conversation-export.html`"
-      )
+      ),
+      "Antes de comprimir la carpeta, sustituye `nombre_apellidos` por tu nombre y apellidos tanto en la carpeta como en los archivos."
     ),
     material = c(
       "Internet",
