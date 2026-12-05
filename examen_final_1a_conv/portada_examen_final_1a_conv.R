@@ -42,11 +42,13 @@ local({
       "Entra en el campus virtual (https://campus.myeuncet.com/).",
       "Accede a la asignatura *Análisis y Visualización de Datos*.",
       "Ve a la sección *Material de la asignatura*.",
-      "Descarga el archivo `.Rmd` del examen.",
-      "Abre el archivo descargado.",
-      "Realiza el examen.",
-      "Renderiza el archivo `.Rmd` a formato HTML.",
-      "Envía los archivos `.Rmd` y `.html` al profesor."
+      "Descarga el archivo `examen_nombre_apellidos.Rmd`.",
+      "Crea una carpeta nueva en tu escritorio llamada `examen_nombre_apellidos`.",
+      "Guarda todos los archivos del examen en la carpeta creada.",
+      "Abre el archivo `examen_nombre_apellidos.Rmd` desde la carpeta creada.",
+      "Realiza el examen leyendo atentamente el enunciado de cada ejercicio.",
+      "Renderiza el archivo `.Rmd` a formato HTML (se recomienda renderizar el archivo al finalizar cada ejercicio).",
+      "Envía la carpeta comprimida al profesor con los archivos `examen_nombre_apellidos.Rmd`, `examen_nombre_apellidos.html` y `conversation-export.html`."
     ),
     material = c(
       "Internet",
@@ -357,7 +359,7 @@ document.addEventListener("DOMContentLoaded", function () {
     x <- formatear(x)
     if (!lista && length(x) == 1) return(x)
     if (es_html) paste0("<ul>", paste0("<li>", x, "</li>", collapse = ""), "</ul>")
-    else paste0("\\begin{minipage}[t]{\\linewidth}\\strut\\vspace*{-\\baselineskip}",
+    else paste0("\\begin{minipage}[t]{\\linewidth}\\raggedright\\hyphenpenalty=10000\\exhyphenpenalty=10000\\strut\\vspace*{-\\baselineskip}",
                 "\\begin{itemize}[leftmargin=*,nosep,topsep=0pt]",
                 paste0("\\item ", x, collapse = " "),
                 "\\end{itemize}\\vspace{0.15\\baselineskip}\\end{minipage}")
