@@ -34,6 +34,19 @@ local({
     options
   })
 
+  # Python: corregir que se pierda la salida (print(), valores...) después de
+  # escribir "_ = plt...", "_ = sns..." u otra asignación a "_". reticulate usa
+  # "_" para saber cuál es el último valor y, si es un gráfico, descarta la
+  # salida de texto. Aquí se lee el último valor real (builtins._), que
+  # reticulate reinicia antes de cada instrucción, en lugar de la variable "_"
+  # del estudiante.
+  if (requireNamespace("reticulate", quietly = TRUE)) {
+    try(utils::assignInNamespace("py_last_value", function() {
+      tryCatch(reticulate::py_eval("__import__('builtins').__dict__.get('_')", convert = FALSE),
+               error = function(e) reticulate::py_none())
+    }, ns = "reticulate"), silent = TRUE)
+  }
+
   # PDF: gráficos al 60 % del ancho de la página y centrados, para que ocupen
   # menos espacio y no queden solos en una página
   if (knitr::is_latex_output()) knitr::opts_chunk$set(out.width = "60%", fig.align = "center")
