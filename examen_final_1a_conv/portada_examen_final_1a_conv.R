@@ -17,6 +17,21 @@ local({
   # Opciones globales fragmentos código: ocultar mensajes y avisos
   knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 
+  # Figuras combinadas (plot_grid(), ggarrange(), grid.arrange(), wrap_plots() o
+  # patchwork con operadores, p. ej., plot_1 + plot_2): más anchas para que los
+  # títulos y subtítulos de cada gráfico no se corten
+  knitr::opts_hooks$set(fig.width = function(options) {
+    codigo <- paste(options$code, collapse = "\n")
+    nombre <- "[\\s(]*[A-Za-z.][A-Za-z0-9._]*[\\s)]*"
+    patchwork <- paste0("(?m)^", nombre, "([+|/]", nombre, ")+$")
+    if (grepl("plot_grid\\(|ggarrange\\(|grid\\.arrange\\(|wrap_plots\\(", codigo) ||
+        grepl(patchwork, codigo, perl = TRUE)) {
+      options$fig.width <- 10.5
+      options$fig.height <- 5
+    }
+    options
+  })
+
   # -----------------------------------------------------------------------------
   # DATOS EXAMEN (editar aquí)
   # -----------------------------------------------------------------------------
