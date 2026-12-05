@@ -28,9 +28,15 @@ local({
         grepl(patchwork, codigo, perl = TRUE)) {
       options$fig.width <- 10.5
       options$fig.height <- 5
+      # En PDF, las figuras combinadas ocupan todo el ancho de la página
+      if (knitr::is_latex_output()) options$out.width <- "100%"
     }
     options
   })
+
+  # PDF: gráficos al 70 % del ancho de la página y centrados, para que ocupen
+  # menos espacio y no queden solos en una página
+  if (knitr::is_latex_output()) knitr::opts_chunk$set(out.width = "70%", fig.align = "center")
 
   # -----------------------------------------------------------------------------
   # DATOS EXAMEN (editar aquí)
