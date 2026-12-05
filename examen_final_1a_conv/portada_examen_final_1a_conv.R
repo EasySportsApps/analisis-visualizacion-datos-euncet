@@ -34,9 +34,9 @@ local({
     options
   })
 
-  # PDF: gráficos al 70 % del ancho de la página y centrados, para que ocupen
+  # PDF: gráficos al 60 % del ancho de la página y centrados, para que ocupen
   # menos espacio y no queden solos en una página
-  if (knitr::is_latex_output()) knitr::opts_chunk$set(out.width = "70%", fig.align = "center")
+  if (knitr::is_latex_output()) knitr::opts_chunk$set(out.width = "60%", fig.align = "center")
 
   # -----------------------------------------------------------------------------
   # DATOS EXAMEN (editar aquí)
