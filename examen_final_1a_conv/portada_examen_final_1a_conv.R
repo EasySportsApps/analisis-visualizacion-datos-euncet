@@ -105,7 +105,7 @@ local({
       "La puntuación de cada ejercicio se indica al lado de su título.",
       "La puntuación mínima del examen es de 0 puntos.",
       "La puntuación máxima del examen es de 100 puntos.",
-      "Cada petición de ayuda se penalizará sobre la puntuación del ejercicio: duda teórica (−5 %), interpretación de un error (−10 %), corrección del código (−25 %), parte de la solución (−50 %) o solución completa (−100 %)."
+      "Cada petición de ayuda se penalizará sobre la puntuación del ejercicio: duda teórica (−5 %), interpretación de un error (−10 %), corrección del código (−20 %), solución de una instrucción (−25 %) o solución completa del ejercicio (−100 %)."
     )
   )
 
