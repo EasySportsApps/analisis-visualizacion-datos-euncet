@@ -90,7 +90,7 @@ local({
         "`examen_nombre_apellidos.html`",
         "`conversation-export.html`"
       ),
-      "Antes de comprimir la carpeta, sustituye `nombre_apellidos` por tu nombre y apellidos tanto en la carpeta como en los archivos."
+      "Antes de comprimir, sustituye `nombre_apellidos` por tu nombre y apellidos."
     ),
     material = c(
       "Ordenador personal con acceso a Internet",
@@ -102,6 +102,7 @@ local({
       "El examen consta de 10 ejercicios.",
       "La puntuación de cada ejercicio se indica al lado de su título.",
       "La puntuación mínima del examen es de 0 puntos y la máxima es de 100 puntos.",
+      "Si no se entrega alguno de los tres archivos, la puntuación del examen será de 0 puntos.",
       "Cada petición de ayuda se penalizará sobre la puntuación del ejercicio: duda teórica (−5 %), interpretación de un error (−10 %), corrección del código (−15 %), solución de una viñeta (−20 %) o solución completa del ejercicio (−100 %)."
     )
   )
