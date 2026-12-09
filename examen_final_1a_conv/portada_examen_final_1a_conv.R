@@ -93,18 +93,15 @@ local({
       "Antes de comprimir la carpeta, sustituye `nombre_apellidos` por tu nombre y apellidos tanto en la carpeta como en los archivos."
     ),
     material = c(
-      "Internet",
-      "Ordenador personal",
-      "RStudio, Positron o Visual Studio Code",
-      "R o Python",
+      "Ordenador personal con acceso a Internet",
+      "RStudio, Positron o Visual Studio Code con R o Python",
       "R Script o Python Script personal",
       "Material docente del campus virtual"
     ),
     puntuaciones = c(
       "El examen consta de 10 ejercicios.",
       "La puntuación de cada ejercicio se indica al lado de su título.",
-      "La puntuación mínima del examen es de 0 puntos.",
-      "La puntuación máxima del examen es de 100 puntos.",
+      "La puntuación mínima del examen es de 0 puntos y la máxima es de 100 puntos.",
       "Cada petición de ayuda se penalizará sobre la puntuación del ejercicio: duda teórica (−5 %), interpretación de un error (−10 %), corrección del código (−20 %), solución de una instrucción (−25 %) o solución completa del ejercicio (−100 %)."
     )
   )
@@ -533,7 +530,7 @@ document.addEventListener("DOMContentLoaded", function () {
   formato <- if (es_html) "html" else "latex"
   control <- c(
     "Usuario:"                    = formatear(usuario_sistema),
-    "Fecha y hora renderizado:"   = formatear(hora_render)
+    "Renderizado:"                = formatear(hora_render)
   )
   cat("```{=", formato, "}\n", tabla(datos), salto, calificacion, salto, tabla(instrucciones), salto, tabla(control),
       "\n```\n", sep = "")
