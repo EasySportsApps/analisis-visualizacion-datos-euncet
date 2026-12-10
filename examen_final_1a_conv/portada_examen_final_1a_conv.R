@@ -59,10 +59,10 @@ local({
     asignatura = "Análisis y Visualización de Datos",
     modalidad  = "Presencial",
     profesor   = "Raúl Hileno González",
-    fecha      = "Martes 12/01/2027, 9:15-11:45 h",
+    fecha      = "Martes 12/01/2027, 9:15-11:15 h",
     grupo      = "G1P-BCD",
     grado      = "Grado en Gestión y Digitalización en el Deporte",
-    duracion   = "2 horas y 30 minutos",
+    duracion   = "2 horas",
     instrucciones_generales = c(
       "Colocar encima de la mesa el DNI, NIE, pasaporte o carné de conducir o de estudiante de la UPC.",
       "No está permitido llevar encima ni tener sobre la mesa teléfonos o relojes inteligentes.",
