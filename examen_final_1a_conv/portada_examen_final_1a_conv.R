@@ -59,14 +59,14 @@ local({
     asignatura = "Análisis y Visualización de Datos",
     modalidad  = "Presencial",
     profesor   = "Raúl Hileno González",
-    fecha      = "Martes 12/01/2027, 9:15-11:15 h",
+    fecha      = "Martes 12/01/2027, 9:15-11:45 h",
     grupo      = "G1P-BCD",
     grado      = "Grado en Gestión y Digitalización en el Deporte",
-    duracion   = "2 horas",
+    duracion   = "2 horas y 30 minutos",
     instrucciones_generales = c(
       "Colocar encima de la mesa el DNI, NIE, pasaporte o carné de conducir o de estudiante de la UPC.",
-      "No está permitido llevar encima ni tener sobre la mesa teléfonos o relojes inteligentes.",
-      "No está permitido salir momentáneamente del aula durante la realización del examen.",
+      "No está permitido tener teléfonos ni relojes inteligentes.",
+      "No está permitido salir del aula durante el examen.",
       "Entregar **todos** los documentos del examen antes de salir del aula.",
       "Cualquier irregularidad o acción sospechosa de prácticas deshonestas en la realización del examen comportará la invalidación del examen de las personas implicadas y la asignatura quedará suspendida con un 0, sin posibilidad de presentarse a la 2ª convocatoria."
     ),
@@ -90,7 +90,8 @@ local({
         "`examen_nombre_apellidos.html`",
         "`conversation-export.html`"
       ),
-      "Antes de comprimir, sustituye `nombre_apellidos` por tu nombre y apellidos."
+      "Antes de comprimir, sustituye `nombre_apellidos` por tu nombre y apellidos.",
+      "Entrega también el examen en papel, indicando solo las funciones utilizadas en cada ejercicio y respondiendo a las preguntas."
     ),
     material = c(
       "Ordenador personal con acceso a Internet",
@@ -102,7 +103,7 @@ local({
       "El examen consta de 10 ejercicios.",
       "La puntuación de cada ejercicio se indica al lado de su título.",
       "La puntuación mínima del examen es de 0 puntos y la máxima es de 100 puntos.",
-      "Si no se entrega alguno de los tres archivos, la puntuación del examen será de 0 puntos.",
+      "Si no se entregan todos los documentos del examen, la calificación será de 0 puntos (suspendido).",
       "Cada petición de ayuda se penalizará sobre la puntuación del ejercicio: duda teórica (−5 %), interpretación de un error (−10 %), corrección del código (−15 %), solución de una viñeta (−20 %) o solución completa del ejercicio (−100 %)."
     )
   )
