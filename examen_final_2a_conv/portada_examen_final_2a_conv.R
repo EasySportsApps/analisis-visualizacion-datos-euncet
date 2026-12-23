@@ -59,7 +59,7 @@ local({
     asignatura = "Análisis y Visualización de Datos",
     modalidad  = "Presencial",
     profesor   = "Raúl Hileno González",
-    fecha      = NULL,
+    fecha      = "Viernes 29/01/2027, 9:15-11:15 h",
     grupo      = "G1P-BCD",
     grado      = "Grado en Gestión y Digitalización en el Deporte",
     duracion   = "2 horas",
